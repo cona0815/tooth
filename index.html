@@ -786,7 +786,7 @@ Object.assign(ENEMY_TYPES, {
 });
 const WAVE_PRESSURE_SCALE = [1, 4.8, 5.2, 5.4, 2.8, 3.0, 3.2];
 const DIFFICULTY_CONFIG = {
-  easy: { label: "簡單", desc: "前 3 波數量 60%，第 3-6 波滿場 Lv.2 會推進到中段", baseHpScale: 2.16, earlyHpScale: 1.44, earlyCountScale: 0.6, openingHpScale: 1, midWaveHpBonus: { 3: 2.25, 4: 2.45, 5: 1.85, 6: 2.15 }, hpStep: 0, hpDouble: false },
+  easy: { label: "簡單", desc: "前 3 波數量 60%、血量 80%、速度 70%，第 3-6 波滿場 Lv.2 會推進到中段", baseHpScale: 2.16, earlyHpScale: 1.728, earlySpeedScale: 0.7, earlyCountScale: 0.6, openingHpScale: 1, midWaveHpBonus: { 3: 2.25, 4: 2.45, 5: 1.85, 6: 2.15 }, hpStep: 0, hpDouble: false },
   normal: { label: "普通", desc: "第 4 波起血量再乘 2，滿場 Lv.2 會推進到中後段", baseHpScale: 1.75, openingHpScale: 1.5, hpStep: 0.055, hpDouble: true },
   hard: { label: "困難", desc: "第 4 波起強化幅度更高，滿場 Lv.3 才能穩住", baseHpScale: 2.5, openingHpScale: 2.1, hpStep: 0.24, hpDouble: true }
 };
@@ -1178,7 +1178,7 @@ function difficultyButton(mode, title, desc) {
 
 function renderDifficultyMenu() {
   return `<div class="difficulty-menu" role="group" aria-label="難度選擇">
-    ${difficultyButton("easy", "簡單", "第 3-6 波滿場 Lv.2 可到中段")}
+    ${difficultyButton("easy", "簡單", "前 3 波血量 80%、速度 70%")}
     ${difficultyButton("normal", "普通", "滿場 Lv.2 可推進到中後段")}
     ${difficultyButton("hard", "困難", "滿場 Lv.3 才能穩住")}
   </div>`;
@@ -1234,8 +1234,17 @@ function buildVictoryPoster() {
   `;
 }
 
+function getDifficultySpeedScale(waveNumber = wave) {
+  const cfg = DIFFICULTY_CONFIG[difficulty] || DIFFICULTY_CONFIG.easy;
+  if (difficulty === "easy" && waveNumber <= 3) return cfg.earlySpeedScale || 1;
+  return 1;
+}
+
 function getGiantBossHpMultiplier() {
-  return difficulty === "easy" ? 3 : 5;
+  if (difficulty === "easy") return 3;
+  if (difficulty === "normal") return 9.7;
+  if (difficulty === "hard") return 2.5;
+  return 5;
 }
 class Enemy {
   constructor(type, options = {}) {
@@ -1247,7 +1256,7 @@ class Enemy {
     const hpScale = getDifficultyHpScale(wave);
     this.hp = Math.round(cfg.hp * hpScale * (this.giant ? getGiantBossHpMultiplier() : 1));
     this.maxHp = this.hp;
-    this.speed = cfg.speed * (this.giant ? 0.78 : 1);
+    this.speed = cfg.speed * getDifficultySpeedScale(wave) * (this.giant ? 0.78 : 1);
     this.gold = cfg.gold * (this.giant ? 5 : 1);
     this.size = cfg.size * (this.giant ? 1.65 : 1);
     this.pathIndex = 0;
