@@ -36,7 +36,7 @@ After that, every `git push` to GitHub will trigger a Netlify deploy.
 After editing the original local game file, open PowerShell in this folder and run:
 
 ```powershell
-.\sync_deploy.ps1
+powershell -ExecutionPolicy Bypass -File .\sync_deploy.ps1
 git add .
 git commit -m "Update game"
 git push
