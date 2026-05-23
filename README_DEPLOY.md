@@ -1,26 +1,19 @@
-# 光之潔牙傳說 - Netlify 部署版
+# ??瞏??唾牧 - Netlify ?函蔡??
+???冗?舐策 GitHub / Netlify ?函蔡?函?銋暹楊???
+## ?批捆
 
-這個資料夾是給 GitHub / Netlify 部署用的乾淨版本。
+- `index.html`嚗??脖蜓瑼?Netlify ??仿???獢?- `assets/`嚗??脣祕???函????璅蔣??- `netlify.toml`嚗etlify ?函蔡閮剖?嚗撣??桀?鞈?憭整?
+## 擐活?典 GitHub
 
-## 內容
-
-- `index.html`：遊戲主檔，Netlify 會直接開這個檔案。
-- `assets/`：遊戲實際引用的圖片、音樂、影片。
-- `netlify.toml`：Netlify 部署設定，發布目錄是目前資料夾。
-
-## 首次推到 GitHub
-
-請先到 GitHub 建立一個空 repo，例如：`light-tooth-legend`。
-
-接著在這個資料夾執行：
-
+隢???GitHub 撱箇?銝?征 repo嚗?憒?`light-tooth-legend`??
+?亥??券??冗?瑁?嚗?
 ```powershell
-cd /d "D:\00AI\數學大滿貫\光之潔牙傳說_netlify"
-git remote add origin https://github.com/你的帳號/light-tooth-legend.git
+cd /d "D:\00AI\?詨飛憭扳遛鞎俞??瞏??唾牧_netlify"
+git remote add origin https://github.com/雿?撣唾?/light-tooth-legend.git
 git push -u origin main
 ```
 
-之後每次修改後：
+銋?瘥活靽格敺?
 
 ```powershell
 git add .
@@ -28,19 +21,10 @@ git commit -m "Update game"
 git push
 ```
 
-GitHub 一更新，Netlify 就會自動重新部署。
+GitHub 銝?湔嚗etlify 撠望??芸???函蔡??
+## Netlify ???孵?
 
-## Netlify 連接方式
-
-1. 到 Netlify 後台選 `Add new site`。
-2. 選 `Import an existing project`。
-3. 選 GitHub，授權並選擇這個 repo。
-4. Build command 留空。
-5. Publish directory 填 `.`。
-6. Deploy site。
-
-## 重要：開頭影片
-
-`assets/intro_oral_health_2026.mp4` 超過 GitHub 一般單檔 100MB 限制，所以本資料夾已準備使用 Git LFS 追蹤影片檔。
-
-如果 Netlify 部署後影片沒有出現，通常是 GitHub LFS / Netlify Large Media 或流量限制問題。最穩的做法是日後把影片壓到 100MB 以下，再改成一般檔案上傳。
+1. ??Netlify 敺??`Add new site`??2. ??`Import an existing project`??3. ??GitHub嚗?甈蒂?豢???repo??4. Build command ?征??5. Publish directory 憛?`.`??6. Deploy site??
+## ??嚗??剖蔣??
+`assets/intro_oral_health_2026.mp4` 頞? GitHub 銝?砍瑼?100MB ?嚗?隞交鞈?憭曉歇皞?雿輻 Git LFS 餈質馱敶梁?瑼?
+憒? Netlify ?函蔡敺蔣????橘??虜??GitHub LFS / Netlify Large Media ?????嗅?憿?蝛拍????舀敺?敶梁?憯 100MB 隞乩?嚗??寞?銝?祆?獢??喋
