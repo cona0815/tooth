@@ -1,6 +1,8 @@
 $ErrorActionPreference = "Stop"
+
 $srcRoot = Split-Path -Parent $PSScriptRoot
-$game = Join-Path $srcRoot "刷牙大作戰_像素塔防遊戲.html"
+$gameName = -join ([char[]](0x5237,0x7259,0x5927,0x4F5C,0x6230,0x5F,0x50CF,0x7D20,0x5854,0x9632,0x904A,0x6232,0x2E,0x68,0x74,0x6D,0x6C))
+$game = Join-Path $srcRoot $gameName
 $assetsSrc = Join-Path $srcRoot "assets"
 $assetsDst = Join-Path $PSScriptRoot "assets"
 $assetList = @(
@@ -19,12 +21,12 @@ $assetList = @(
   "victory_thank_you_poster.png"
 )
 
-if (!(Test-Path -LiteralPath $game)) { throw "找不到遊戲主檔：$game" }
+if (!(Test-Path -LiteralPath $game)) { throw "Game HTML not found: $game" }
 if (!(Test-Path -LiteralPath $assetsDst)) { New-Item -ItemType Directory -Path $assetsDst | Out-Null }
 Copy-Item -LiteralPath $game -Destination (Join-Path $PSScriptRoot "index.html") -Force
 foreach ($asset in $assetList) {
   $src = Join-Path $assetsSrc $asset
-  if (!(Test-Path -LiteralPath $src)) { throw "找不到素材：$src" }
+  if (!(Test-Path -LiteralPath $src)) { throw "Missing asset: $src" }
   Copy-Item -LiteralPath $src -Destination (Join-Path $assetsDst $asset) -Force
 }
-Write-Host "已同步部署版：$PSScriptRoot"
+Write-Host "Deploy package updated."

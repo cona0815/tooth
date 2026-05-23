@@ -1,30 +1,49 @@
-# ??瞏??唾牧 - Netlify ?函蔡??
-???冗?舐策 GitHub / Netlify ?函蔡?函?銋暹楊???
-## ?批捆
+# Light Tooth Legend - Netlify Deploy Package
 
-- `index.html`嚗??脖蜓瑼?Netlify ??仿???獢?- `assets/`嚗??脣祕???函????璅蔣??- `netlify.toml`嚗etlify ?函蔡閮剖?嚗撣??桀?鞈?憭整?
-## 擐活?典 GitHub
+This folder is the clean deploy package for GitHub and Netlify.
 
-隢???GitHub 撱箇?銝?征 repo嚗?憒?`light-tooth-legend`??
-?亥??券??冗?瑁?嚗?
+## Files
+
+- `index.html`: the game entry file. Netlify will serve this at the site root.
+- `assets/`: only the assets used by the game.
+- `netlify.toml`: Netlify publish settings.
+- `sync_deploy.ps1`: copies the latest local game file into this deploy package.
+
+## First GitHub Push
+
+Create an empty GitHub repository first, for example `light-tooth-legend`.
+
+Open PowerShell in this folder, then run:
+
 ```powershell
-cd /d "D:\00AI\?詨飛憭扳遛鞎俞??瞏??唾牧_netlify"
-git remote add origin https://github.com/雿?撣唾?/light-tooth-legend.git
+git remote add origin https://github.com/YOUR_ACCOUNT/light-tooth-legend.git
 git push -u origin main
 ```
 
-銋?瘥活靽格敺?
+## Connect Netlify
+
+1. Netlify: Add new site.
+2. Import an existing project.
+3. Pick GitHub and select this repository.
+4. Build command: leave empty.
+5. Publish directory: `.`
+6. Deploy site.
+
+After that, every `git push` to GitHub will trigger a Netlify deploy.
+
+## Updating The Game Later
+
+After editing the original local game file, open PowerShell in this folder and run:
 
 ```powershell
+.\sync_deploy.ps1
 git add .
 git commit -m "Update game"
 git push
 ```
 
-GitHub 銝?湔嚗etlify 撠望??芸???函蔡??
-## Netlify ???孵?
+## Important Video Note
 
-1. ??Netlify 敺??`Add new site`??2. ??`Import an existing project`??3. ??GitHub嚗?甈蒂?豢???repo??4. Build command ?征??5. Publish directory 憛?`.`??6. Deploy site??
-## ??嚗??剖蔣??
-`assets/intro_oral_health_2026.mp4` 頞? GitHub 銝?砍瑼?100MB ?嚗?隞交鞈?憭曉歇皞?雿輻 Git LFS 餈質馱敶梁?瑼?
-憒? Netlify ?函蔡敺蔣????橘??虜??GitHub LFS / Netlify Large Media ?????嗅?憿?蝛拍????舀敺?敶梁?憯 100MB 隞乩?嚗??寞?銝?祆?獢??喋
+`assets/intro_oral_health_2026.mp4` is larger than GitHub's normal 100 MB single-file limit, so this repo tracks it with Git LFS.
+
+If the intro video does not load after deployment, the most reliable fix is to compress the video below 100 MB and commit it as a normal file. Netlify Large Media is deprecated for new setup, so Git LFS support and bandwidth should be checked in GitHub/Netlify if you keep the current large video.
