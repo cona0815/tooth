@@ -42,6 +42,15 @@ git commit -m "Update game"
 git push
 ```
 
+
+## Netlify Environment Variable For The Intro Video
+
+Because the intro video uses Git LFS, add this in Netlify before the first deploy finishes:
+
+- Key: `GIT_LFS_ENABLED`
+- Value: `true`
+
+Set it in Netlify UI: Project configuration > Environment variables. Netlify documents this as a build environment variable that must be set in the UI, CLI, or API instead of `netlify.toml`.
 ## Important Video Note
 
 `assets/intro_oral_health_2026.mp4` is larger than GitHub's normal 100 MB single-file limit, so this repo tracks it with Git LFS.
