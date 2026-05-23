@@ -42,17 +42,6 @@ git commit -m "Update game"
 git push
 ```
 
+## Intro Video Note
 
-## Netlify Environment Variable For The Intro Video
-
-Because the intro video uses Git LFS, add this in Netlify before the first deploy finishes:
-
-- Key: `GIT_LFS_ENABLED`
-- Value: `true`
-
-Set it in Netlify UI: Project configuration > Environment variables. Netlify documents this as a build environment variable that must be set in the UI, CLI, or API instead of `netlify.toml`.
-## Important Video Note
-
-`assets/intro_oral_health_2026.mp4` is larger than GitHub's normal 100 MB single-file limit, so this repo tracks it with Git LFS.
-
-If the intro video does not load after deployment, the most reliable fix is to compress the video below 100 MB and commit it as a normal file. Netlify Large Media is deprecated for new setup, so Git LFS support and bandwidth should be checked in GitHub/Netlify if you keep the current large video.
+`assets/intro_oral_health_2026.mp4` has been compressed for web playback: 720p, 30fps, about 16 MB. Keep future intro videos below 100 MB so GitHub and Netlify can serve them as normal files without Git LFS.
