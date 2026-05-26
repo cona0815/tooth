@@ -169,7 +169,7 @@
 
   .layout {
     display: grid;
-    grid-template-columns: 230px minmax(0, 1fr) 230px;
+    grid-template-columns: 230px minmax(0, 1fr) minmax(280px, 320px);
     gap: 12px;
     align-items: start;
   }
@@ -484,8 +484,9 @@
 
   .side:last-child > .panel { flex: 0 0 auto; }
 
-  .side:last-child > .panel:nth-child(2),
-  .side:last-child > .panel:nth-child(3) {
+  .side:last-child > .panel:first-child { flex-shrink: 0; }
+
+  .side:last-child > .panel:nth-child(2) {
     flex: 1 1 0;
     display: flex;
     flex-direction: column;
@@ -527,6 +528,84 @@
     .side:last-child .legend {
       overflow: visible;
     }
+  }
+  .pause-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    background: rgba(6, 8, 24, 0.52);
+    backdrop-filter: blur(2px);
+    pointer-events: none;
+  }
+
+  .pause-overlay.hidden {
+    display: none;
+  }
+
+  .pause-card {
+    padding: 22px 28px;
+    border: 3px solid var(--gold);
+    border-radius: 10px;
+    background: rgba(19, 15, 40, 0.95);
+    box-shadow: 0 0 36px rgba(255, 209, 102, 0.42);
+    text-align: center;
+  }
+
+  .pause-card h2 {
+    margin: 0 0 8px;
+    font-size: 26px;
+  }
+
+  .pause-card p {
+    margin: 0;
+    color: #d9f8ff;
+    font-size: 14px;
+  }
+
+  .pause-btn.active {
+    background: linear-gradient(180deg, #ffd166, #ff9f5a);
+    color: #1d1435;
+  }
+  .side:last-child {
+    min-width: 0;
+  }
+
+  .side:last-child .panel {
+    overflow: hidden;
+  }
+
+  .side:last-child .action-btn,
+  .side:last-child .skill-hint,
+  .side:last-child .legend-item,
+  .side:last-child .note {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .side:last-child .action-btn {
+    display: grid;
+    place-items: center;
+    line-height: 1.25;
+    min-height: 48px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .side:last-child .skill-btn {
+    min-height: 58px;
+  }
+
+  .side:last-child .legend-item {
+    padding: 8px 9px;
+  }
+
+  .side:last-child .note {
+    overflow-y: auto;
+    padding-right: 4px;
   }
 </style>
 </head>
@@ -606,26 +685,22 @@
     <section class="game-frame">
       <canvas id="game" width="960" height="540"></canvas>
       <div class="message" id="message"></div>
+      <div class="pause-overlay hidden" id="pauseOverlay" aria-live="polite">
+        <div class="pause-card">
+          <h2>遊戲暫停</h2>
+          <p>按「繼續」回到戰場</p>
+        </div>
+      </div>
     </section>
 
     <aside class="side">
       <div class="panel">
         <div class="panel-title">行動</div>
         <button class="action-btn" id="startBtn">開始第 1 波</button>
+        <button class="action-btn pause-btn" id="pauseBtn" disabled>暫停</button>
         <button class="action-btn skill-btn" id="skillBtn" title="牙膏淨化：對已出保護區的敵人造成 28 點傷害，並緩速 2.6 秒。"><span class="skill-title">牙膏淨化</span><span id="skillCd" class="skill-status">可使用</span></button>
         <div class="skill-hint">效果：全場 -28，緩速 2.6 秒</div>
         <button class="action-btn" id="musicBtn">音樂 ON</button>
-      </div>
-      <div class="panel">
-        <div class="panel-title">敵人圖鑑</div>
-        <div class="legend">
-          <div class="legend-item">紫菌兵：速度平均，成群出現。</div>
-          <div class="legend-item">糖果精：速度快，血量少。</div>
-          <div class="legend-item">酸蝕幽靈：中速，血量較厚。</div>
-          <div class="legend-item">牙垢甲蟲：速度慢，外殼很硬。</div>
-          <div class="legend-item">牙菌斑巨塊：血厚，怕持續傷害。</div>
-          <div class="legend-item">蛀牙魔王：戴皇冠的黑紫 Boss。</div>
-        </div>
       </div>
       <div class="panel">
         <div class="panel-title">玩法</div>
@@ -651,6 +726,8 @@ const ui = {
   startBtn: document.getElementById("startBtn"),
   skillBtn: document.getElementById("skillBtn"),
   musicBtn: document.getElementById("musicBtn"),
+  pauseBtn: document.getElementById("pauseBtn"),
+  pauseOverlay: document.getElementById("pauseOverlay"),
   skillCd: document.getElementById("skillCd"),
   message: document.getElementById("message")
 };
@@ -927,6 +1004,7 @@ let gold = 300;
 let life = 30;
 let wave = 0;
 let state = "idle";
+let isPaused = false;
 let difficulty = "easy";
 let selectedType = null;
 let selectedTower = null;
@@ -1198,10 +1276,15 @@ function updateUI() {
   ui.enemyCount.textContent = enemies.length + spawnQueue.length;
   document.querySelectorAll(".tower-btn").forEach(btn => {
     const t = TOWER_TYPES[btn.dataset.tower];
-    btn.disabled = gold < t.cost && selectedType !== btn.dataset.tower;
+    btn.disabled = isPaused || (gold < t.cost && selectedType !== btn.dataset.tower);
   });
-  ui.skillBtn.disabled = state !== "playing" || skillCooldown > 0;
+  ui.skillBtn.disabled = isPaused || state !== "playing" || skillCooldown > 0;
   ui.skillCd.textContent = skillCooldown > 0 ? Math.ceil(skillCooldown / 1000) + " 秒" : "可使用";
+  ui.pauseBtn.disabled = !(state === "playing" || isPaused);
+  ui.pauseBtn.textContent = isPaused ? "繼續" : "暫停";
+  ui.pauseBtn.classList.toggle("active", isPaused);
+  ui.pauseOverlay.classList.toggle("hidden", !isPaused);
+  ui.startBtn.disabled = isPaused;
   if (state === "idle") ui.startBtn.textContent = "開始第 1 波";
   else if (state === "playing" && spawning) ui.startBtn.textContent = "敵人進攻中";
   else if (state === "playing" && enemies.length > 0) ui.startBtn.textContent = "清完再出發";
@@ -3161,7 +3244,7 @@ canvas.addEventListener("click", evt => {
 document.querySelectorAll(".tower-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     const type = btn.dataset.tower;
-    if (gold < TOWER_TYPES[type].cost) return;
+    if (isPaused || gold < TOWER_TYPES[type].cost) return;
     selectedTower = null;
     selectedType = selectedType === type ? null : type;
     document.querySelectorAll(".tower-btn").forEach(b => b.classList.remove("selected"));
@@ -3170,8 +3253,18 @@ document.querySelectorAll(".tower-btn").forEach(btn => {
   });
 });
 
+function togglePause() {
+  if (!(state === "playing" || isPaused)) return;
+  isPaused = !isPaused;
+  if (isPaused) {
+    if (musicOn && !musicPlayer.paused) musicPlayer.pause();
+  } else if (musicOn) {
+    startMusic();
+  }
+  updateUI();
+}
 function canStartNextWave() {
-  return state === "playing" && !spawning && enemies.length === 0 && wave < WAVES.length;
+  return state === "playing" && !isPaused && !spawning && enemies.length === 0 && wave < WAVES.length;
 }
 
 function startNextWave() {
@@ -3209,7 +3302,7 @@ ui.startBtn.addEventListener("click", () => {
 });
 
 ui.skillBtn.addEventListener("click", () => {
-  if (state !== "playing" || skillCooldown > 0) return;
+  if (isPaused || state !== "playing" || skillCooldown > 0) return;
   skillCooldown = 15000;
   const affected = enemies.filter(enemy => isEnemyTargetable(enemy));
   affected.forEach(enemy => {
@@ -3224,6 +3317,7 @@ ui.skillBtn.addEventListener("click", () => {
 });
 
 ui.musicBtn.addEventListener("click", toggleMusic);
+ui.pauseBtn.addEventListener("click", togglePause);
 
 function spawnUpdate(dt) {
   if (!spawning) return;
@@ -3256,6 +3350,7 @@ function resetGame() {
   life = 30;
   wave = 0;
   state = "idle";
+  isPaused = false;
   selectedType = null;
   selectedTower = null;
   enemies = [];
@@ -3287,7 +3382,7 @@ function intro() {
 }
 
 function update(dt, now) {
-  if (state === "playing") {
+  if (state === "playing" && !isPaused) {
     skillCooldown = Math.max(0, skillCooldown - dt);
     spawnUpdate(dt);
     enemies.forEach(e => e.update(dt, now));
@@ -3437,3 +3532,9 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
+
+
+
+
+
