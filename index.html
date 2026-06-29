@@ -1552,7 +1552,7 @@ class Tower {
     ctx.fill();
     ctx.fillStyle = cfg.color;
     ctx.fillRect(this.x - 22, this.y + 17, 44, 7);
-    const now = performance.now();
+    const now = gameTime;
     const bob = Math.sin(now / 230 + this.x) * 2;
     const attacking = now < this.attackUntil;
     let frameIndex = Math.floor(now / 360) % 2;
@@ -1568,7 +1568,7 @@ class Tower {
     }
     drawGeneratedHero(ctx, this.type, 0, 34, this.type === "wash" ? 80 : 88, frameIndex);
     ctx.restore();
-    if (performance.now() < this.flashUntil) {
+    if (gameTime < this.flashUntil) {
       ctx.strokeStyle = cfg.color;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -1679,7 +1679,7 @@ Tower.prototype.upgrade = function() {
 
 Tower.prototype.draw = function() {
   const cfg = TOWER_TYPES[this.type];
-  const now = performance.now();
+  const now = gameTime;
   const selected = selectedTower === this;
   const buffed = now < (this.buffUntil || 0);
   if (selected) {
@@ -1795,7 +1795,7 @@ class Bullet {
       this.trail.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
       ctx.lineTo(this.x, this.y);
       ctx.stroke();
-      const spin = performance.now() / 85;
+      const spin = gameTime / 85;
       ctx.save();
       ctx.translate(this.x, this.y);
       ctx.rotate(spin);
@@ -1818,7 +1818,7 @@ class Bullet {
       ctx.lineWidth = 2;
       ctx.beginPath();
       for (let i = 0; i < 8; i++) {
-        const a = performance.now() / 120 + i;
+        const a = gameTime / 120 + i;
         const ox = Math.cos(a) * 10;
         const oy = Math.sin(a) * 7;
         if (i === 0) ctx.moveTo(this.x + ox, this.y + oy);
@@ -2223,8 +2223,8 @@ function drawEnemySprite(e, sheet, row) {
   const rows = 4;
   const cellW = sheet.naturalWidth / cols;
   const cellH = sheet.naturalHeight / rows;
-  const walkFrame = Math.floor((performance.now() / (e.type === "sugar" ? 130 : 180)) + e.pathIndex) % 2;
-  const angryFrame = e.hp / e.maxHp < 0.35 ? 2 + (Math.floor(performance.now() / 160) % 2) : walkFrame;
+  const walkFrame = Math.floor((gameTime / (e.type === "sugar" ? 130 : 180)) + e.pathIndex) % 2;
+  const angryFrame = e.hp / e.maxHp < 0.35 ? 2 + (Math.floor(gameTime / 160) % 2) : walkFrame;
   const h = (e.type === "boss" ? 92 : e.type === "plaque" ? 72 : e.type === "tartar" ? 62 : e.type === "acid" ? 58 : 54) * (e.giant ? 1.55 : 1);
   const w = h * cellW / cellH;
   ctx.save();
@@ -2250,7 +2250,7 @@ function drawEnemyShadow(s, giant = false) {
 
 function drawEnemyOrnament(e) {
   const s = e.size;
-  const t = performance.now();
+  const t = gameTime;
   const bob = Math.sin(t / 180 + e.pathIndex) * 2;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
@@ -3209,7 +3209,7 @@ function drawUpgradeGear(tower, now) {
 }
 
 function addUpgradeAttackEffects(tower, target, color) {
-  const now = performance.now();
+  const now = gameTime;
   if (now < (tower.nextUpgradeEffectAt || 0)) return;
   tower.nextUpgradeEffectAt = now + 360;
   if (tower.level >= 2) effects.push(new UpgradeSpark(target.x, target.y, color, tower.level));
@@ -3498,7 +3498,7 @@ function render() {
     ctx.arc(mouse.x, mouse.y, cfg.range, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    drawGeneratedHero(ctx, selectedType, mouse.x, mouse.y + 34, selectedType === "wash" ? 88 : 98, Math.floor(performance.now() / 360) % 2);
+    drawGeneratedHero(ctx, selectedType, mouse.x, mouse.y + 34, selectedType === "wash" ? 88 : 98, Math.floor(gameTime / 360) % 2);
   }
   towers.forEach(t => t.draw());
   bullets.forEach(b => b.draw());
@@ -3595,6 +3595,9 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
+
+
 
 
 
