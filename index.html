@@ -607,6 +607,47 @@
     overflow-y: auto;
     padding-right: 4px;
   }
+  .speed-control {
+    margin-top: 8px;
+    padding: 8px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 2px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .speed-label {
+    margin-bottom: 6px;
+    color: #bdfaf0;
+    font-size: 12px;
+    font-weight: 900;
+    text-align: center;
+  }
+
+  .speed-options {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .speed-btn {
+    min-height: 34px;
+    border: 0;
+    border-radius: 7px;
+    color: #eaf7ff;
+    background: linear-gradient(180deg, rgba(88, 76, 158, 0.95), rgba(42, 36, 98, 0.95));
+    box-shadow: inset 0 -3px rgba(0, 0, 0, 0.22);
+    cursor: pointer;
+    font-weight: 950;
+  }
+
+  .speed-btn.active {
+    color: #1d1435;
+    background: linear-gradient(180deg, #ffd166, #ff9f5a);
+  }
+
+  .speed-btn:hover {
+    filter: brightness(1.08);
+  }
 </style>
 </head>
 <body>
@@ -698,11 +739,20 @@
         <div class="panel-title">行動</div>
         <button class="action-btn" id="startBtn">開始第 1 波</button>
         <button class="action-btn pause-btn" id="pauseBtn" disabled>暫停</button>
+        <div class="speed-control" id="speedControl" aria-label="遊戲速度">
+          <div class="speed-label">速度</div>
+          <div class="speed-options">
+            <button class="speed-btn active" type="button" data-speed="1">1x</button>
+            <button class="speed-btn" type="button" data-speed="2">2x</button>
+            <button class="speed-btn" type="button" data-speed="3">3x</button>
+            <button class="speed-btn" type="button" data-speed="5">5x</button>
+          </div>
+        </div>
         <button class="action-btn skill-btn" id="skillBtn" title="牙膏淨化：對已出保護區的敵人造成 28 點傷害，並緩速 2.6 秒。"><span class="skill-title">牙膏淨化</span><span id="skillCd" class="skill-status">可使用</span></button>
         <div class="skill-hint">效果：全場 -28，緩速 2.6 秒</div>
         <button class="action-btn" id="musicBtn">音樂 ON</button>
       </div>
-      <div class="panel">
+<div class="panel">
         <div class="panel-title">玩法</div>
         <div class="note">
           選擇守衛後，點擊地圖上的發光平台放置。點擊已放置的角色可以升級或出售。敵人抵達右側牙齒城堡會扣生命。
@@ -728,6 +778,7 @@ const ui = {
   musicBtn: document.getElementById("musicBtn"),
   pauseBtn: document.getElementById("pauseBtn"),
   pauseOverlay: document.getElementById("pauseOverlay"),
+  speedBtns: document.querySelectorAll(".speed-btn"),
   skillCd: document.getElementById("skillCd"),
   message: document.getElementById("message")
 };
@@ -1005,6 +1056,8 @@ let life = 30;
 let wave = 0;
 let state = "idle";
 let isPaused = false;
+let gameSpeed = 1;
+let gameTime = performance.now();
 let difficulty = "easy";
 let selectedType = null;
 let selectedTower = null;
@@ -1269,6 +1322,10 @@ window.setDifficulty = mode => {
   intro();
   updateUI();
 };
+function setGameSpeed(speed) {
+  gameSpeed = Math.max(1, Math.min(5, Number(speed) || 1));
+  ui.speedBtns.forEach(btn => btn.classList.toggle("active", Number(btn.dataset.speed) === gameSpeed));
+}
 function updateUI() {
   ui.gold.textContent = gold;
   ui.life.textContent = life;
@@ -1444,9 +1501,9 @@ class Tower {
     if (this.type === "floss") {
       target.hp -= this.damage;
       target.slow = cfg.slow;
-      target.slowUntil = performance.now() + cfg.slowMs;
+      target.slowUntil = gameTime + cfg.slowMs;
       target.bleed = scaleTowerAttack(cfg.bleed);
-      target.bleedUntil = performance.now() + cfg.bleedMs;
+      target.bleedUntil = gameTime + cfg.bleedMs;
       effects.push(new FlossTether(this.x, this.y - 10, target));
       effects.push(new FloatText(target.x, target.y - 18, "-" + this.damage, cfg.color));
       return;
@@ -1530,11 +1587,11 @@ class Tower {
 }
 
 Tower.prototype.effectiveDamage = function() {
-  return Math.round(this.damage * (performance.now() < (this.buffUntil || 0) ? (this.buffPower || 1) : 1));
+  return Math.round(this.damage * (gameTime < (this.buffUntil || 0) ? (this.buffPower || 1) : 1));
 };
 
 Tower.prototype.effectiveRange = function() {
-  return Math.round(this.range * (performance.now() < (this.buffUntil || 0) ? 1.08 : 1));
+  return Math.round(this.range * (gameTime < (this.buffUntil || 0) ? 1.08 : 1));
 };
 
 Tower.prototype.update = function(now) {
@@ -1695,7 +1752,7 @@ class Bullet {
     this.trail = [];
   }
 
-  update() {
+  update(dt) {
     if (!this.target || this.target.hp <= 0) {
       this.dead = true;
       return;
@@ -1709,8 +1766,9 @@ class Bullet {
     }
     this.trail.push({ x: this.x, y: this.y });
     if (this.trail.length > 8) this.trail.shift();
-    this.x += ((this.target.x - this.x) / d) * cfg.speed;
-    this.y += ((this.target.y - this.y) / d) * cfg.speed;
+    const step = cfg.speed * Math.max(0.5, dt / 16);
+    this.x += ((this.target.x - this.x) / d) * step;
+    this.y += ((this.target.y - this.y) / d) * step;
   }
 
   hit() {
@@ -1719,7 +1777,7 @@ class Bullet {
     hitList.forEach(e => {
       const damage = cfg.splashFalloff && e !== this.target ? Math.max(1, Math.round(this.damage * cfg.splashFalloff)) : this.damage;
       e.hp -= damage;
-      if (cfg.slow) applyFlossStatus(e, cfg, performance.now());
+      if (cfg.slow) applyFlossStatus(e, cfg, gameTime);
       effects.push(new FloatText(e.x, e.y - 18, "-" + damage, cfg.color));
     });
     if (this.type === "wand") effects.push(new MagicGlyph(this.target.x, this.target.y, cfg.splash || 48));
@@ -3308,7 +3366,7 @@ ui.skillBtn.addEventListener("click", () => {
   affected.forEach(enemy => {
     enemy.hp -= 28;
     enemy.slow = 0.55;
-    enemy.slowUntil = performance.now() + 2600;
+    enemy.slowUntil = gameTime + 2600;
     effects.push(new FloatText(enemy.x, enemy.y - 22, "-28", "#74f2ce"));
     effects.push(new Burst(enemy.x, enemy.y, "#74f2ce", 58));
   });
@@ -3318,6 +3376,9 @@ ui.skillBtn.addEventListener("click", () => {
 
 ui.musicBtn.addEventListener("click", toggleMusic);
 ui.pauseBtn.addEventListener("click", togglePause);
+ui.speedBtns.forEach(btn => {
+  btn.addEventListener("click", () => setGameSpeed(btn.dataset.speed));
+});
 
 function spawnUpdate(dt) {
   if (!spawning) return;
@@ -3467,9 +3528,11 @@ window.addEventListener("pointerdown", () => {
   if (musicOn && musicPlayer.paused && !isIntroVisible()) startMusic();
 }, { once: true });
 function loop(now) {
-  const dt = Math.min(40, now - lastTime || 16);
+  const rawDt = Math.min(40, now - lastTime || 16);
   lastTime = now;
-  update(dt, now);
+  const dt = rawDt * gameSpeed;
+  gameTime += (state === "playing" && !isPaused) ? dt : rawDt;
+  update(dt, gameTime);
   render();
   requestAnimationFrame(loop);
 }
@@ -3532,6 +3595,7 @@ requestAnimationFrame(loop);
 </script>
 </body>
 </html>
+
 
 
 
